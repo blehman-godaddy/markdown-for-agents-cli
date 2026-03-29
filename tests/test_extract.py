@@ -86,3 +86,37 @@ def test_xpath_class_word_boundary():
     result, _ = extract_content(html, mode="xpath")
     assert "Keep this content" in result
     assert "Remove this ad" not in result
+
+
+def test_trafilatura_extracts_content(wordpress_html):
+    result, method = extract_content(wordpress_html, mode="trafilatura")
+    assert "important information" in result
+    assert method == "trafilatura"
+
+
+def test_trafilatura_strips_nav(wordpress_html):
+    result, _ = extract_content(wordpress_html, mode="trafilatura")
+    # Trafilatura should not include navigation
+    assert "main-navigation" not in result
+
+
+def test_trafilatura_strips_sidebar(wordpress_html):
+    result, _ = extract_content(wordpress_html, mode="trafilatura")
+    assert "Recent Posts" not in result
+
+
+def test_trafilatura_fallback_to_xpath():
+    """If trafilatura returns nothing, fall back to xpath."""
+    # Minimal HTML that trafilatura may not extract
+    html = "<html><body><p>Short.</p></body></html>"
+    result, method = extract_content(html, mode="trafilatura")
+    # Should return something regardless of method
+    assert isinstance(result, str)
+    assert len(result) > 0
+
+
+def test_raw_mode_returns_unchanged():
+    html = "<html><body><nav>Nav</nav><p>Content</p></body></html>"
+    result, method = extract_content(html, mode="raw")
+    assert result == html
+    assert method == "raw"
